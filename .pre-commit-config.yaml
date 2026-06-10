@@ -1,0 +1,43 @@
+repos:
+  # ── Ruff：Linting + Formatting ─────────────────────────────
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.0
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+
+  # ── Mypy：Type Checking ────────────────────────────────────
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.13.0
+    hooks:
+      - id: mypy
+        args: [src/, --explicit-package-bases]
+        pass_filenames: false
+        additional_dependencies:
+          - pydantic>=2.0
+          - pydantic-settings>=2.0
+          - sqlalchemy[mypy]>=2.0
+          - fastapi>=0.100.0
+          - alembic>=1.0
+          - httpx>=0.24
+          - openai>=1.0
+          - anthropic>=0.20
+
+  # ── Secrets Detection ──────────────────────────────────────
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.5.0
+    hooks:
+      - id: detect-secrets
+        args: [--baseline, .secrets.baseline]
+        exclude: (\.env\.example|uv\.lock)
+
+  # ── 禁止直接 commit 到 main ────────────────────────────────
+  - repo: local
+    hooks:
+      - id: no-commit-to-main
+        name: Prevent direct commit to main branch
+        language: system
+        entry: python -c "import subprocess,sys;b=subprocess.check_output(['git','rev-parse','--abbrev-ref','HEAD']).decode().strip();sys.exit(1) if b=='main' else sys.exit(0)"
+        pass_filenames: false
+        always_run: true
