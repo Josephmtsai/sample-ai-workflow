@@ -86,7 +86,8 @@ Pipeline 會自動：
 2. 停下來請你人工審核 spec（Human Gate）
 3. 你 approve 後 → Spawn Developer → codex-reviewer → QA
 4. 如果有失敗，自動 retry（最多 2 次）
-5. QA PASS 後回報，等你決定是否 merge
+5. QA PASS → 自動執行 `/opsx:archive` 封存 change artifacts
+6. Archive 完成後回報，等你決定是否 merge
 
 ---
 

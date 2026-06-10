@@ -11,7 +11,7 @@ metadata:
 Runs the full gated SDLC pipeline with human review gate and retry limits.
 
 ```
-SA → [HUMAN GATE] → Developer → codex-reviewer → QA
+SA → [HUMAN GATE] → Developer → codex-reviewer → QA → Archive → ✅ Done
                                      ↑ retry (max 2)  ↓
                                      └──── needs-fix ──┘
                                      retry_count ≥ max_retries → ⛔ STOP
@@ -38,8 +38,9 @@ Before doing anything, read `specs/<feature>/` to determine the current phase:
 | `handoff-dev.json` status = `"ready"`, no codex report | **Phase 3: codex-reviewer** |
 | codex PASS, no QA result | **Phase 4: QA** |
 | `handoff-qa.json` status = `"needs-fix"` | **Phase 5: Developer Retry** |
+| QA PASS, no `handoff-archive.json` | **Phase 6: Archive** |
 | Any handoff status = `"blocked"` | **⛔ BLOCKED** |
-| QA PASS | **✅ Done** |
+| `handoff-archive.json` exists | **✅ Done** |
 
 ---
 
@@ -172,7 +173,7 @@ Spawn QA agent：
 }
 ```
 
-- **PASS** → **✅ Done**，回報使用者，等待人工決定是否 merge
+- **PASS** → 進入 Phase 6: Archive
 - **FAIL** →
   - 讀取新的 `handoff-qa.json` 的 `retry_count`
   - 若 `retry_count < max_retries`：回 Phase 2（Developer retry）
@@ -183,6 +184,39 @@ Spawn QA agent：
 #### Phase 5: Developer Retry
 
 等同 Phase 2，但需讀取 `handoff-qa.json` 取得 `failed_ac`。
+
+---
+
+#### Phase 6: Archive
+
+呼叫 `openspec-archive-change` skill（即 `/opsx:archive`）封存本次 change：
+
+```
+執行 Skill("openspec-archive-change") 或等效的 /opsx:archive <feature>
+
+封存內容包含：
+- specs/<feature>/ 下的所有 artifacts
+- handoff JSONs（sa / dev / qa）
+- 測試報告
+```
+
+完成後在 `specs/<feature>/` 產出 `handoff-archive.json`：
+```json
+{
+  "from": "cicd",
+  "feature": "<feature>",
+  "status": "archived",
+  "summary": "Change archived after QA PASS",
+  "archived_at": "<ISO date>"
+}
+```
+
+Archive 完成後 **✅ Done**，回報使用者：
+```
+✅ Pipeline complete: <feature>
+所有 AC 通過，change 已封存。
+等待你決定是否 merge / deploy。
+```
 
 ---
 

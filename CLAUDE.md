@@ -76,7 +76,7 @@ SA ──[pending-human-review]──▶ HUMAN GATE ──approve──▶ Devel
                                           codex-reviewer    └──────────────────── codex-reviewer
                                                │ PASS                                     │ PASS
                                                ▼                                          ▼
-                                              QA ──PASS──▶ Done ✅                       QA
+                                              QA ──PASS──▶ Archive ──▶ Done ✅           QA
                                                │                                           │ FAIL
                                                └── FAIL ──▶ Developer (retry)             ▼
                                                             retry_count ≥ max_retries → ⛔ STOP
@@ -169,5 +169,6 @@ SA ──[pending-human-review]──▶ HUMAN GATE ──approve──▶ Devel
 - **SA**：產出 `handoff-sa.json`（status: `"pending-human-review"`），artifacts 列出所有 spec 文件路徑
 - **Developer**：產出 `handoff-dev.json`（status: `"ready"`），changed_files 完整列出，告知 orchestrator 可以 spawn **codex-reviewer**（不是直接 spawn QA）
 - **codex-reviewer**：產出 review report，回報 PASS/FAIL verdict，**PASS 才告知 orchestrator spawn QA**
-- **QA PASS**：直接以測試報告回報 orchestrator，不產 handoff
+- **QA PASS**：直接以測試報告回報 orchestrator，告知可進入 Archive，不產 handoff
 - **QA FAIL**：產出 `handoff-qa.json`（status: `"needs-fix"`），failed_ac 完整列出，告知 orchestrator 回 Developer
+- **Archive**：執行 `/opsx:archive <feature>`，產出 `handoff-archive.json`（status: `"archived"`），回報 orchestrator Done
